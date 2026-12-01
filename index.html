@@ -1335,9 +1335,11 @@ function applyName(){const n=SN();
   if(!document.body.classList.contains('lgo'))document.title=n;
 }
 try{localStorage.removeItem('vw_mode')}catch(e){}
+const waStore = () => 'https://wa.me/201040986955?text=' + encodeURIComponent('مساء الخير، المتجر مش بيفتح عندي — مفيش منتجات ظاهرة. ممكن تساعدوني؟');
+const busyCard = msg => '<div class="em" style="grid-column:1/-1"><h3>' + (msg || 'المتجر بيتحدّث دلوقتي') + '</h3><p>المنتجات مش ظاهرة عندك في اللحظة دي. حدّث الصفحة بعد شوية، أو كلمنا واتساب ونبعتلك الجديد أول ما يرجع.</p><a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="' + waStore() + '" target="_blank" rel="noopener">كلمنا واتساب</a></div>';
 function renderHome(){
   const dt=$('#hDt');if(dt)dt.textContent=vis().length.toLocaleString('ar-EG')+' قطعة';
-  $('#hg').innerHTML=vis().slice(0,6).map(card).join('');
+  $('#hg').innerHTML=vis().slice(0,6).map(card).join('')||busyCard('');
   const cs=getCats();$('#ct').className='ct'+(cs.length===3?'':' g');
   $('#ct').innerHTML=cs.map((c,i)=>`<button data-c="${escH(c.n)}" onclick="goShop(this.dataset.c)">${c.img?`<img src="${escH(c.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="l">${escH(c.l||c.n)}</span>${ME&&ME.isAdmin?`<span class="cme" onclick="event.stopPropagation();admCatPick(${i})">📷</span>`:''}</button>`).join('');
 }
@@ -1348,7 +1350,7 @@ function renderShop(){
   const q=(($('#sq')||{}).value||'').trim().toLowerCase(),so=($('#ss')||{}).value;
   let l=vis().filter(p=>(shopCat==='الكل'||p.cat===shopCat)&&(!q||(p.brand+' '+p.name).toLowerCase().includes(q)));
   if(so==='pa')l=l.slice().sort((a,b)=>a.price-b.price);else if(so==='pd')l=l.slice().sort((a,b)=>b.price-a.price);
-  $('#cnt').textContent=l.length+' منتج';$('#sg').innerHTML=l.length?l.map(card).join(''):'<div class="em" style="grid-column:1/-1"><h3>مفيش منتجات دلوقتي</h3></div>';
+  $('#cnt').textContent=l.length+' منتج';$('#sg').innerHTML=l.length?l.map(card).join(''):busyCard(vis().length?'مفيش منتجات في القسم ده':'');
 }
 function renderFavs(){
   const l=vis().filter(p=>favs.has(p.id));
