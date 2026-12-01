@@ -1838,7 +1838,7 @@ $('#fm').addEventListener('submit', async e => {
       // نجرّب إنشاء حساب الأول: لو الرقم جديد بيتسجّل ويدخل من أول ضغطة
       const cred = await createUserWithEmailAndPassword(auth, phone + DOM, fbPw(pw));
       isNewUser = true;
-      try { await setDoc(doc(db, 'users', cred.user.uid), { name: phone === ADMIN_PHONE ? 'الأدمن' : 'عميل', phone, blocked: false, ts: Date.now() }); } catch (y) { console.error(y); }
+      setDoc(doc(db, 'users', cred.user.uid), { name: phone === ADMIN_PHONE ? 'الأدمن' : 'عميل', phone, blocked: false, ts: Date.now() }).catch(y => console.error(y));
     } catch (x) {
       if (x.code !== 'auth/email-already-in-use') throw x;
       // الرقم مسجّل قبل كده → تسجيل دخول عادي (لو كلمة السر غلط بيرجع خطأ كلمة السر)
