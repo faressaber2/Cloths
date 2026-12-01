@@ -1507,6 +1507,7 @@ const ordWa = o => { const L = ['طلب جديد — Vibe Wear', 'رقم الط�
   return L.join('\n'); };
 function orderFallback(o) {
   pendPut(o);
+  const ae = $('#ae'); if (ae) { ae.textContent = ''; ae.classList.remove('on'); }
   const txt = ordWa(o), url = 'https://wa.me/' + waNum() + '?text=' + encodeURIComponent(txt), d = $('#cf');
   d.innerHTML = '<div class="cfb"><p><b>طلبك اتحفظ على جهازك</b></p>' +
     '<p style="font-size:13px;line-height:1.95;opacity:.85">السيرفر مش مستجيب دلوقتي، فمقدرناش نسجّل الطلب في المتجر. ابعتلنا نفس الطلب واتساب بضغطة واحدة وهنأكده معاك — والطلب محفوظ على جهازك وهنحاول نسجّله تاني لوحده.</p>' +
