@@ -1498,7 +1498,7 @@ const pendKey = () => 'vw_pending_orders_' + (ME ? ME.uid : 'guest');
 const pendList = () => { try { return JSON.parse(localStorage.getItem(pendKey()) || '[]'); } catch (e) { return []; } };
 const pendPut = o => { const l = pendList().filter(x => x.no !== o.no); l.push(o); try { localStorage.setItem(pendKey(), JSON.stringify(l)); } catch (e) {} };
 const pendDrop = no => { try { localStorage.setItem(pendKey(), JSON.stringify(pendList().filter(x => x.no !== no))); } catch (e) {} };
-const waNum = () => { const n = String(ADMIN_PHONE).replace(/\D/g, ''); return n.startsWith('0') ? '2' + n : n; };
+const waNum = () => '201040986955';
 const ordWa = o => { const L = ['طلب جديد — Vibe Wear', 'رقم الطلب: ' + o.no];
   (o.items || []).forEach(t => L.push('• ' + t.name + ' — مقاس ' + t.size + (t.color ? ' / ' + t.color : '') + ' — ' + fmt(t.price) + ' × ' + (t.q || 1)));
   L.push('الإجمالي: ' + fmt(o.total) + ' — دفع عند الاستلام');
