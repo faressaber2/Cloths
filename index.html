@@ -1776,10 +1776,10 @@ async function startSession(u) {
   hideLogin();
   const phone = (u.email || '').split('@')[0], isAdmin = u.email === ADMIN_EMAIL;
   const ref = doc(db, 'users', u.uid);
-  try {
+  (async () => { try {
     const s = await getDoc(ref);
     if (!s.exists()) await setDoc(ref, { name: isAdmin ? 'الأدمن' : 'عميل', phone, blocked: false, ts: Date.now() });
-  } catch (e) { console.error(e); toast('تعذّر الوصول لقاعدة البيانات — راجع قواعد Firestore'); }
+  } catch (e) { console.error(e); toast('تعذّر الوصول لقاعدة البيانات — راجع قواعد Firestore'); } })();
   ME = { uid: u.uid, phone, name: isAdmin ? 'الأدمن' : 'عميل', isAdmin }; if (!isAdmin) window.vwPushLogin && vwPushLogin(u.uid);
   paintMe();
 
