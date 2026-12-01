@@ -1787,7 +1787,12 @@ async function startSession(u) {
     fsProducts = s.docs.map(d => fromDoc(d.data())); if (!prodLoaded) { prodLoaded = true; loadCart(); } applyProducts(); refresh();
   }, console.error));
   if (isAdmin) {
-    unsubs.push(onSnapshot(collection(db, 'users'), s => { admLoaded = true; ADM.users = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.ts || 0) - (a.ts || 0)); refresh(); }, console.error));
+    unsubs.push(onSnapshot(collection(db, 'users'), s => {
+      admLoaded = true; ADM.users = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      if (cartReady && ME && Array.isArray(pendRemote) && JSON.stringify(pendRemote.filter(i => i && i.id && i.q > 0)) === JSON.stringify(cart)) cartSent = ME.uid + '|' + JSON.stringify(cart);
+      const chg = s.docChanges(); if (chg.length && chg.every(c => c.doc.id === u.uid)) return;
+      refresh();
+    }, console.error));
     unsubs.push(onSnapshot(collection(db, 'orders'), s => {
       ADM.orders = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.ts || 0) - (a.ts || 0));
       admLoaded = true; notifyOrders(ADM.orders); applyStock(ADM.orders);
@@ -2292,12 +2297,15 @@ window.admPrint = id => {
 
 let prodLoaded = false, pendRemote = null;
 function loadCart() {
-  let c = []; try { c = JSON.parse(localStorage.getItem('vw_cart_' + ME.uid) || '[]'); } catch (e) {}
+  let c = [], fromServer = false; try { c = JSON.parse(localStorage.getItem('vw_cart_' + ME.uid) || '[]'); } catch (e) {}
   try { JSON.parse(localStorage.getItem('vw_fav_' + ME.uid) || '[]').forEach(i => favs.add(i)); } catch (e) {}
-  if (!Array.isArray(c) || !c.length) c = Array.isArray(pendRemote) ? pendRemote : [];
-  cart = c.filter(i => i && i.id && i.q > 0); cartReady = true; upd();
+  if (!Array.isArray(c) || !c.length) { if (Array.isArray(pendRemote)) { c = pendRemote; fromServer = true; } else c = []; }
+  cart = c.filter(i => i && i.id && i.q > 0); cartReady = true;
+  if (fromServer && ME) cartSent = ME.uid + '|' + JSON.stringify(cart);
+  upd();
 }
-window.syncCart = () => { if (!ME || !NETOK()) return; updateDoc(doc(db, 'users', ME.uid), clean({ cart, cartTs: Date.now() })).then(() => { try { localStorage.removeItem('vw_cart_dirty'); } catch (e) {} }).catch(() => { try { localStorage.setItem('vw_cart_dirty', '1'); } catch (e) {} window.__netCheck && window.__netCheck(); }); };
+let cartSent = '', cartFailAt = 0;
+window.syncCart = () => { if (!ME || !NETOK()) return; const sig = ME.uid + '|' + JSON.stringify(cart); if (sig === cartSent) return; if (Date.now() < cartFailAt) return; cartSent = sig; updateDoc(doc(db, 'users', ME.uid), clean({ cart, cartTs: Date.now() })).then(() => { cartFailAt = 0; try { localStorage.removeItem('vw_cart_dirty'); } catch (e) {} }).catch(() => { cartSent = ''; cartFailAt = Date.now() + 120000; try { localStorage.setItem('vw_cart_dirty', '1'); } catch (e) {} window.__netCheck && window.__netCheck(); }); };
 const pick = (max, q, cb) => {
   const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
   f.onchange = () => { if (!f.files[0]) return; const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', q)); }; im.src = r.result; }; r.readAsDataURL(f.files[0]); };
