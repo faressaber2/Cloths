@@ -4,7 +4,12 @@
 //   ALLOWED_ORIGINS     = https://your-domain.com,https://your-app.vercel.app   (اختياري)
 
 const URL_OR = 'https://openrouter.ai/api/v1/chat/completions';
-const ALLOWED_MODELS = new Set(['openai/gpt-4o-mini']); // ضيف موديلات تانية هنا لو احتجت
+// موديلات مجانية (بتشتغل ورصيد الحساب صفر). لو الأول رجع خطأ بنجرب اللي بعده.
+const FREE_MODELS = [
+  'nvidia/nemotron-3.5-super-vl:free',
+  'google/gemma-4-31b-it:free',
+  'openrouter/free',
+];
 const MAX_TOKENS = 2000;
 const RATE_LIMIT = 30;          // طلبات لكل IP
 const RATE_WINDOW_MS = 60_000;  // في الدقيقة (best-effort، بيتصفّر مع cold start)
@@ -41,38 +46,53 @@ module.exports = async (req, res) => {
   if (!Array.isArray(b.messages) || !b.messages.length) {
     return res.status(400).json({ error: { message: 'messages required' } });
   }
-  const model = ALLOWED_MODELS.has(b.model) ? b.model : 'openai/gpt-4o-mini';
 
-  const payload = {
-    model,
+  const first = FREE_MODELS.includes(b.model) ? b.model : FREE_MODELS[0];
+  const chain = [first, ...FREE_MODELS.filter(m => m !== first)];
+
+  const base = {
     messages: b.messages,
     temperature: typeof b.temperature === 'number' ? b.temperature : 0.2,
     max_tokens: Math.min(+b.max_tokens || 700, MAX_TOKENS),
   };
   if (b.response_format && b.response_format.type === 'json_object') {
-    payload.response_format = { type: 'json_object' };
+    base.response_format = { type: 'json_object' };
   }
 
-  try {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 55000);
-    const r = await fetch(URL_OR, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + key,
-        'HTTP-Referer': origin || ('https://' + host),
-        'X-Title': 'Vibe Wear',
-      },
-      body: JSON.stringify(payload),
-      signal: ctl.signal,
-    });
-    clearTimeout(t);
-    const text = await r.text();
-    res.status(r.status).setHeader('Content-Type', 'application/json').send(text);
-  } catch (e) {
-    res.status(502).json({ error: { message: 'Upstream error' } });
+  let lastStatus = 502;
+  let lastText = '{"error":{"message":"Upstream error"}}';
+
+  for (const model of chain) {
+    try {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 50000);
+      const r = await fetch(URL_OR, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + key,
+          'HTTP-Referer': origin || ('https://' + host),
+          'X-Title': 'Vibe Wear',
+        },
+        body: JSON.stringify({ ...base, model }),
+        signal: ctl.signal,
+      });
+      clearTimeout(t);
+      const text = await r.text();
+      if (r.ok) {
+        res.status(200).setHeader('Content-Type', 'application/json').send(text);
+        return;
+      }
+      lastStatus = r.status;
+      lastText = text;
+      if (r.status === 401) break; // مفتاح غلط — مش هيفرق الموديل
+    } catch (e) {
+      lastStatus = 502;
+      lastText = '{"error":{"message":"Upstream error"}}';
+    }
   }
+
+  res.status(lastStatus).setHeader('Content-Type', 'application/json').send(lastText);
 };
 
 // حد حجم الطلب (صور المقاس بتتبعت base64) — Vercel الحد الأقصى 4.5MB
