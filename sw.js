@@ -1,6 +1,6 @@
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) {} // إشعارات OneSignal
 /* Vibe Wear service worker — بيخزّن هيكل التطبيق بس، ومبيلمسش Firebase/Firestore/Storage/الصور الخارجية */
-const VER = 'vibewear-v11';
+const VER = 'vibewear-v12';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
