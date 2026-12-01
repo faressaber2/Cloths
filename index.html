@@ -1308,7 +1308,7 @@ let P=DEFAULT_P,ME=null,trackNo='',CFG={open:true,ann:'',annOn:false,ship:60,fre
 let cart=[],favs=new Set(),orders=[],cur=null,sel={},shopCat='الكل',hist=['home'],payM='cod';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const fmt=n=>n.toLocaleString('en-US')+' ج.م';
-let SHIP=60,FREE=5000;
+let SHIP=0,FREE=0;
 
 function go(id,push=true){
   if(id==='admin'&&!(ME&&ME.isAdmin))return;
@@ -1381,7 +1381,7 @@ function openP(id){
   <div class="op" id="szs">${p.sz.map(s=>`<button class="o ${szOff(p,s,0)?'x':''}" data-s="${escH(s)}" onclick="pickSz(this,this.dataset.s)">${escH(s)}</button>`).join('')}</div>
   <div style="display:flex;gap:10px;margin:14px 0 4px"><button onclick="openSizeAI()" style="flex:1;height:48px;border-radius:14px;background:#fff;color:#000;font:inherit;font-weight:600;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer">اعرف مقاسي ✨</button>${vwWear(p)?`<button onclick="openTryOn()" style="flex:1;height:48px;border-radius:14px;background:#fff;color:#000;font:inherit;font-weight:600;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer">جرّب عليك ✨</button>`:''}</div>
   <div class="ac"><details open><summary>الوصف</summary><p>${escH(p.desc)}</p></details>
-  <details><summary>الشحن والتوصيل</summary><p>شحن لكل محافظات مصر خلال ٢ إلى ٥ أيام عمل. الشحن مجاني للطلبات فوق ${fmt(FREE)}.</p></details>
+  <details><summary>الشحن والتوصيل</summary><p>شحن لكل محافظات مصر خلال ٢ إلى ٥ أيام عمل. الشحن مجاني على كل الطلبات.</p></details>
   <details><summary>المعاينة والاستلام</summary><p>مفيش مرتجع — المعاينة فقط. تقدر تعاين الطلب عند الاستلام قبل الدفع، ولو مش مناسب ممكن متستلموش. بعد الاستلام مفيش استرجاع أو استبدال.</p></details></div></div>`;
   $('#cta-p').textContent=fmt(p.price);
   galInit();
@@ -1578,7 +1578,8 @@ function openPicker(m){if(m==='city'&&!shipGov)return;pkMode=m;$('#ptt').textCon
 function closePicker(){$('#pov').classList.remove('on')}
 function renderPick(){
   const q=$('#psi').value.trim(),items=pkMode==='gov'?Object.keys(GOV):(GOV[shipGov]||[]),cur=pkMode==='gov'?shipGov:shipCity;
-  const l=q?items.filter(x=>x.includes(q)):items;
+  const nz=t=>t.replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0629/g,'\u0647').replace(/\u0649/g,'\u064A').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/\s+/g,'');
+  const nq=nz(q),l=q?items.filter(x=>nz(x).includes(nq)):items;
   $('#pls').innerHTML=l.length?l.map(x=>`<div class="pit ${x===cur?'sel':''}" data-v="${x}"><span>${x}</span>${x===cur?'<span>✓</span>':''}</div>`).join(''):'<div class="pem">لا توجد نتائج</div>';
 }
 $('#pls').addEventListener('click',e=>{const t=e.target.closest('.pit');if(!t)return;const v=t.dataset.v;pkMode==='gov'?setGov(v):setCity(v);closePicker()});
@@ -1702,7 +1703,7 @@ function paintMe() {
   $('#admBtn').style.display = ME.isAdmin ? 'flex' : 'none';
 }
 function applyCfg() {
-  SHIP = +CFG.ship || 0; FREE = +CFG.free || 0;
+  SHIP = 0; FREE = 0;
   const a = $('#ann'); a.textContent = CFG.ann || ''; a.classList.toggle('on', !!(CFG.annOn && CFG.ann));
   if (CFG.heroK) $('#hk').textContent = CFG.heroK;
   if (CFG.heroImg) $('#hero-art').src = CFG.heroImg;
