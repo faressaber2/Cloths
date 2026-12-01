@@ -1073,11 +1073,11 @@ body.lgo .vwfab,html.vw-lock .vwfab{display:none!important}
   <div class="hero">
     <div class="top clear">
       <span class="ib" aria-hidden="true"></span>
-      <div class="wm" style="color:#fff">BRANDS</div>
+      <div class="wm" style="color:#fff">VIBE WEAR</div>
       <button class="ib" onclick="go('cart')" aria-label="السلة"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg><span class="bdg cc">0</span></button>
     </div>
-    <img class="bg" id="hero-art" alt="" src="https://images.unsplash.com/photo-1645035828708-789028bb9782?auto=format&fit=crop&w=1000&q=80"><div class="shade"></div>
-    <div class="giant">BRANDS</div>
+    <img class="bg" id="hero-art" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><div class="shade"></div>
+    <div class="giant">VIBE</div>
     <div class="copy">
       <div class="k" id="hk">وصل جديد من أوروبا وأمريكا</div>
       <h1 id="hT">Autumn<br><span>Winter</span> 26</h1>
@@ -1317,6 +1317,7 @@ function goShop(c){shopCat=c;go('shop')}
 
 /* ================= RENDER ================= */
 const vis=()=>P.filter(p=>!p.hidden);
+const catImg=c=>{const r=c.img&&!/unsplash\.com|wegatik/.test(c.img)?c.img:'';if(r)return r;const p=vis().find(x=>x.cat===c.n&&x.img);return p?p.img:''};
 function card(p,i){
   return `<div class="cd"><div class="im" onclick="openP(${p.id})">${art(p.type,[p.c[0]],false,p.img)}
    ${p.tag?`<span class="tg ${p.tag==='خصم'?'':'s'}">${escH(p.tag)}</span>`:''}
@@ -1339,7 +1340,7 @@ function renderHome(){
   const dt=$('#hDt');if(dt)dt.textContent=vis().length.toLocaleString('ar-EG')+' قطعة';
   $('#hg').innerHTML=vis().slice(0,6).map(card).join('');
   const cs=getCats();$('#ct').className='ct'+(cs.length===3?'':' g');
-  $('#ct').innerHTML=cs.map((c,i)=>`<button data-c="${escH(c.n)}" onclick="goShop(this.dataset.c)">${c.img?`<img src="${escH(c.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="l">${escH(c.l||c.n)}</span>${ME&&ME.isAdmin?`<span class="cme" onclick="event.stopPropagation();admCatPick(${i})">📷</span>`:''}</button>`).join('');
+  $('#ct').innerHTML=cs.map((c,i)=>`<button data-c="${escH(c.n)}" onclick="goShop(this.dataset.c)">${catImg(c)?`<img src="${escH(catImg(c))}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="l">${escH(c.l||c.n)}</span>${ME&&ME.isAdmin?`<span class="cme" onclick="event.stopPropagation();admCatPick(${i})">📷</span>`:''}</button>`).join('');
 }
 window.addEventListener('DOMContentLoaded',()=>applyName());
 function renderShop(){
@@ -1666,7 +1667,7 @@ const fromDoc = d => {
   const _fix = !col.length || col.length !== (d.colors || []).length;
   if (!col.length) { const df = DEFAULT_P.find(x => x.id === d.id); col = df ? df.col.map(c => [...c]) : [['#1c1c1c', 'أسود']]; }
   const stock = {}, out = [];
-  return { ...d, col, c: [col[0][0]], old: d.old || undefined, tag: d.tag || undefined, sz: d.sz && d.sz.length ? d.sz : ['مقاس واحد'], out, stock, imgs: d.imgs || [], _fix };
+  return { ...d, cat: d.cat === 'أحذية' ? 'شوز' : d.cat, col, c: [col[0][0]], old: d.old || undefined, tag: d.tag || undefined, sz: d.sz && d.sz.length ? d.sz : ['مقاس واحد'], out, stock, imgs: d.imgs || [], _fix };
 };
 
 /* ---------- session ---------- */
@@ -1702,6 +1703,7 @@ function applyCfg() {
 }
 function applyProducts() {
   P = CFG.seeded ? fsProducts.slice().sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0)) : DEFAULT_P;
+  if (!CFG.heroImg) { const hp = P.find(x => !x.hidden && x.cat === 'ملابس رجالي' && x.img), im = $('#hero-art'); if (hp && im && im.getAttribute('src') !== hp.img) im.src = hp.img; }
 }
 function cleanCart() {
   if (!settingsLoaded || !prodLoaded) return; cart = cart.filter(i => P.some(p => p.id === i.id)); upd();
