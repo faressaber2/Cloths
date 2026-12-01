@@ -1491,6 +1491,47 @@ const walInfo=()=>{const e=$('#walInfo');if(!e)return;if(payM!=='wallet'){e.inne
 window.walCopy=()=>{const n=CFG.walletNo||'';try{navigator.clipboard.writeText(n).then(()=>toast('اتنسخ الرقم'),()=>toast(n))}catch(x){toast(n)}};
 $('#py').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#py button').forEach(x=>x.classList.remove('on'));b.classList.add('on');payM=b.dataset.p;renderCO();if(payM==='wallet'){const w=$('#walInfo');if(w)setTimeout(()=>w.scrollIntoView({behavior:'smooth',block:'center'}),60)}});
 const ordNo=()=>Date.now().toString(36).slice(-5).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase();
+/* ---------- احتياطي الطلبات: لو الكتابة في Firestore فشلت ---------- */
+const pendKey = () => 'vw_pending_orders_' + (ME ? ME.uid : 'guest');
+const pendList = () => { try { return JSON.parse(localStorage.getItem(pendKey()) || '[]'); } catch (e) { return []; } };
+const pendPut = o => { const l = pendList().filter(x => x.no !== o.no); l.push(o); try { localStorage.setItem(pendKey(), JSON.stringify(l)); } catch (e) {} };
+const pendDrop = no => { try { localStorage.setItem(pendKey(), JSON.stringify(pendList().filter(x => x.no !== no))); } catch (e) {} };
+const waNum = () => { const n = String(ADMIN_PHONE).replace(/\D/g, ''); return n.startsWith('0') ? '2' + n : n; };
+const ordWa = o => { const L = ['طلب جديد — Vibe Wear', 'رقم الطلب: ' + o.no];
+  (o.items || []).forEach(t => L.push('• ' + t.name + ' — مقاس ' + t.size + (t.color ? ' / ' + t.color : '') + ' — ' + fmt(t.price) + ' × ' + (t.q || 1)));
+  L.push('الإجمالي: ' + fmt(o.total) + ' — دفع عند الاستلام');
+  L.push('الاسم: ' + o.ship.name); L.push('الموبايل: ' + o.ship.phone);
+  L.push('المحافظة: ' + o.ship.gov + ' — ' + o.ship.city); L.push('العنوان: ' + o.ship.addr);
+  return L.join('\n'); };
+function orderFallback(o) {
+  pendPut(o);
+  const txt = ordWa(o), url = 'https://wa.me/' + waNum() + '?text=' + encodeURIComponent(txt), d = $('#cf');
+  d.innerHTML = '<div class="cfb"><p><b>طلبك اتحفظ على جهازك</b></p>' +
+    '<p style="font-size:13px;line-height:1.95;opacity:.85">السيرفر مش مستجيب دلوقتي، فمقدرناش نسجّل الطلب في المتجر. ابعتلنا نفس الطلب واتساب بضغطة واحدة وهنأكده معاك — والطلب محفوظ على جهازك وهنحاول نسجّله تاني لوحده.</p>' +
+    '<div style="background:#f4f4f2;border-radius:12px;padding:12px;margin:10px 0;font-size:12.5px;line-height:1.9;white-space:pre-line;text-align:right">' + escH(txt) + '</div>' +
+    '<div class="ad-bar" style="margin:0"><a class="ab" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="' + url + '" target="_blank" rel="noopener">ابعته واتساب</a><button class="ab l" id="cfY">تم</button></div></div>';
+  d.classList.add('on');
+  const close = () => d.classList.remove('on');
+  $('#cfY').onclick = close; d.onclick = e => { if (e.target === d) close(); };
+  toast('الطلب محفوظ على جهازك — ابعته واتساب');
+}
+let flushing = false;
+async function flushPending() {
+  if (flushing || !ME || !NETOK()) return;
+  const list = pendList(); if (!list.length) return;
+  flushing = true;
+  try {
+    for (const q of list) {
+      if (orders.some(x => x.no === q.no)) { pendDrop(q.no); continue; }
+      const ok = await Promise.race([FB.saveOrder(q).then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 10000))]);
+      if (!ok) break;
+      pendDrop(q.no); toast('اتسجّل طلبك ' + q.no + ' في المتجر');
+    }
+  } catch (e) { console.error(e); }
+  flushing = false;
+}
+addEventListener('net-back', () => { try { flushPending(); } catch (e) {} });
+window.flushPending = flushPending;
 async function placeOrder(){
   const name=$('#fn').value.trim(),phone=$('#fp').value.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),addr=$('#fa').value.trim();
   const err=m=>{const b=$('#ae');b.textContent=m;b.classList.add('on');b.scrollIntoView({behavior:'smooth',block:'center'})};
@@ -1507,10 +1548,13 @@ async function placeOrder(){
   const ship_={name,phone,gov:shipGov,city:shipCity,addr};
   const o={no:'VW-'+ordNo(),items:cart.map(i=>{const p=P.find(y=>y.id===i.id)||{};return {...i,name:p.name,brand:p.brand,price:p.price}}),total:tot(),stage:0,cancelled:false,...(COUPON&&disc()?{coupon:{code:COUPON.code,type:COUPON.type,value:COUPON.value},disc:disc()}:{}),...(offD()?{offer:{d:offD(),rows:offInfo().map(r=>({n:r.p.name,d:r.d,t:offTxt(r.o)}))}}:{}),...(shipFree()?{fsp:true}:{}),date:new Date().toLocaleDateString('ar-EG'),pay:payM,ship:ship_,...(payM==='wallet'&&walProof?{proof:walProof}:{})};
   const btn=document.querySelector('#s-checkout .btn.blk');btn.disabled=true;
-  const slow=setTimeout(()=>err('الاتصال بطيء… الطلب لسه بيتبعت، استنى ومتضغطش تاني. لو فضل كده اتأكد إن Firestore Database متفعّلة'),8000);
-  try{await FB.saveOrder(o)}catch(e){console.error(e);clearTimeout(slow);btn.disabled=false;
-    err(e&&e.code==='permission-denied'?'مفيش صلاحية لإرسال الطلب — راجع قواعد Firestore أو الحساب محظور':(e&&e.code==='unavailable')?'مفيش اتصال بقاعدة البيانات، اتأكد من الإنترنت':'حصلت مشكلة في إرسال الطلب، جرّب تاني ('+((e&&e.code)||'unknown')+')');return}
-  clearTimeout(slow);btn.disabled=false;lastShip=ship_;walProof='';COUPON=null;cpnDraft='';cart=[];upd();renderTrack(o);hist=['home'];go('track');
+  const slow=setTimeout(()=>err('النت بطيء شوية… لسه بنسجّل طلبك، استنى ثانية ومتضغطش تاني'),8000);
+  let wrote=false;
+  try{ wrote=(await Promise.race([FB.saveOrder(o).then(()=>true), new Promise(r=>setTimeout(()=>r(false),12000))]))===true; }
+  catch(e){ console.error(e); wrote=false; }
+  clearTimeout(slow);btn.disabled=false;
+  if(!wrote){ orderFallback(o); return; }
+  lastShip=ship_;walProof='';COUPON=null;cpnDraft='';cart=[];upd();renderTrack(o);hist=['home'];go('track');
 }
 
 /* ================= TRACK / ORDERS ================= */
@@ -1804,6 +1848,7 @@ async function startSession(u) {
     }, console.error));
   }
   setTimeout(() => { if (ME && !cartReady) loadCart(); }, 3000);
+  setTimeout(() => { try { flushPending(); } catch (e) {} }, 7000);
   $('#auth').classList.remove('on');
   hist = ['home']; go('home', false);
   if (isAdmin) go('admin');
