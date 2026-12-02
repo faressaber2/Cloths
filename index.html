@@ -1351,7 +1351,7 @@ function renderShop(){
   const q=(($('#sq')||{}).value||'').trim().toLowerCase(),so=($('#ss')||{}).value;
   let l=vis().filter(p=>(shopCat==='الكل'||p.cat===shopCat)&&(!q||(p.brand+' '+p.name).toLowerCase().includes(q)));
   if(so==='pa')l=l.slice().sort((a,b)=>a.price-b.price);else if(so==='pd')l=l.slice().sort((a,b)=>b.price-a.price);
-  const mvOn=!!(ME&&ME.isAdmin)&&!q&&(!so||so==='');window._mvIds=mvOn?l.map(p=>p.id):[];
+  const mvOn=!!(ME&&ME.isAdmin)&&!window.VW_BACKUP&&!q&&(!so||so==='');window._mvIds=mvOn?l.map(p=>p.id):[];
   $('#cnt').textContent=l.length+' منتج'+(mvOn?' · وضع الترتيب (أدمن)':'');$('#sg').innerHTML=l.length?l.map((p,i)=>card(p,i,mvOn?{f:i===0,l:i===l.length-1,n:l.length}:null)).join(''):busyCard(vis().length?'مفيش منتجات في القسم ده':'');
 }
 function renderFavs(){
@@ -1511,14 +1511,14 @@ function orderFallback(o) {
   pendPut(o);
   const ae = $('#ae'); if (ae) { ae.textContent = ''; ae.classList.remove('on'); }
   const txt = ordWa(o), url = 'https://wa.me/' + waNum() + '?text=' + encodeURIComponent(txt), d = $('#cf');
-  d.innerHTML = '<div class="cfb"><p><b>طلبك اتحفظ على جهازك</b></p>' +
+  d.innerHTML = '<div class="cfb"><p><b>ابعتلنا رسالة على الصفحة وأوردرك يتم</b></p><p>طلبك اتحفظ على جهازك</p>' +
     '<p style="font-size:13px;line-height:1.95;opacity:.85">السيرفر مش مستجيب دلوقتي، فمقدرناش نسجّل الطلب في المتجر. ابعتلنا نفس الطلب واتساب بضغطة واحدة وهنأكده معاك — والطلب محفوظ على جهازك وهنحاول نسجّله تاني لوحده.</p>' +
     '<div style="background:#f4f4f2;border-radius:12px;padding:12px;margin:10px 0;font-size:12.5px;line-height:1.9;white-space:pre-line;text-align:right">' + escH(txt) + '</div>' +
     '<div class="ad-bar" style="margin:0"><a class="ab" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="' + url + '" target="_blank" rel="noopener">ابعته واتساب</a><button class="ab l" id="cfY">تم</button></div></div>';
   d.classList.add('on');
   const close = () => d.classList.remove('on');
   $('#cfY').onclick = close; d.onclick = e => { if (e.target === d) close(); };
-  toast('الطلب محفوظ على جهازك — ابعته واتساب');
+  toast('ابعتلنا رسالة على الصفحة وأوردرك يتم');
 }
 let flushing = false;
 async function flushPending() {
@@ -1726,7 +1726,7 @@ const _ok=t=>t&&/^(INPUT|TEXTAREA)$/.test(t.tagName);
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-analytics.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, writeBatch } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, query, where, writeBatch } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBxGi-MBSue90ogh7bsxpTcKstYB-Alq8k",
@@ -1789,6 +1789,39 @@ function applyCfg() {
   if (CFG.heroBtn) $('#hBtn').textContent = CFG.heroBtn;
   if (CFG.mq) { const l = CFG.mq.split(/[,،]/).map(x => x.trim()).filter(Boolean), m = [...l, ...l].map(x => `<span>${escH(x)}</span>`).join(''); $$('.mq>div,.lg-mq>div').forEach(e => e.innerHTML = m); }
   applyName(); applyTxt();
+}
+/* نسخة احتياطية: لو قراءة Firestore فشلت (حصة/صلاحيات/شبكة) نعرض المنتجات من products-snapshot.json بدل شاشة فاضية */
+let bkTried = false, bkTimer = null;
+/* كاش المنتجات: قراءة واحدة كل ١٠ دقايق بدل قراءة مع كل فتح للصفحة (تخفيف قراءات Firestore) */
+const PCK = 'vw_prod_cache_v1', PTTL = 10 * 60 * 1000;
+const pCacheGet = () => { try { const c = JSON.parse(localStorage.getItem(PCK) || 'null'); return c && Array.isArray(c.docs) && c.docs.length && Date.now() - c.ts < PTTL ? c.docs : null; } catch (e) { return null; } };
+const pCacheSet = docs => { try { localStorage.setItem(PCK, JSON.stringify({ ts: Date.now(), docs })); } catch (e) {} };
+/* products-snapshot.json: صيغة الملف الاحتياطي -> نفس شكل مستند Firestore (اللي ملوش ord ييجي في الآخر بترتيب id) */
+const snapToDoc = (s, k) => {
+  const imgs = Array.isArray(s.images) ? s.images.slice() : (s.imgs || []), main = s.main_image || s.img || imgs[0] || '';
+  return { id: Number(s.id), brand: s.brand || 'Vibe Wear', name: s.name || '', cat: s.cat || '', type: s.type || 'tee', img: main, price: +s.price || 0, old: s.old_price || s.old || null, tag: s.tag || '', sz: s.sizes || s.sz || [], out: s.out || [], colors: s.colors || [], desc: s.desc || '', imgs: imgs[0] === main ? imgs.slice(1) : imgs, icol: [], stock: {}, hidden: !!s.hidden, fship: !!(s.free_shipping || s.fship), offers: Array.isArray(s.offers) ? s.offers : [], demo: false, ord: s.ord == null ? 1e6 + (k < 0 ? 0 : k) : s.ord };
+};
+
+function bkBar() {
+  let b = document.getElementById('bkbar');
+  if (window.VW_BACKUP && ME && ME.isAdmin) {
+    if (!b) { b = document.createElement('div'); b.id = 'bkbar'; b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#b3261e;color:#fff;font:700 12px var(--ar);text-align:center;padding:3px 8px;pointer-events:none'; b.textContent = 'نسخة احتياطية — القراءة متوقفة'; document.body.appendChild(b); }
+  } else if (b) b.remove();
+}
+async function loadBackup() {
+  if (bkTried || window.VW_BACKUP || fsProducts.length) return; bkTried = true;
+  try {
+    const r = await fetch('/products-snapshot.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('snapshot ' + r.status);
+    const j = await r.json(), arr = Array.isArray(j) ? j : (j.products || []);
+    if (!arr.length) throw new Error('snapshot empty');
+    if (fsProducts.length) { bkTried = false; return; }
+    const noOrd = arr.filter(s => s.ord == null).sort((x, y) => Number(x.id) - Number(y.id)).map(s => s.id), docs = arr.map(s => snapToDoc(s, noOrd.indexOf(s.id)));
+    window.VW_BACKUP = true; fsProducts = docs.map(d => fromDoc(d));
+    if (!Array.isArray(j) && j.settings) CFG = { ...CFG, ...j.settings };
+    if (!Array.isArray(CFG.cats)) CFG.cats = [{ n: 'ملابس رجالي', l: 'ملابس رجالي', t: 'tee' }, { n: 'شوز', l: 'شوز رياضية', t: 'shoe' }, { n: 'إكسسوار', l: 'إكسسوارات', t: 'cap' }];
+    CFG.seeded = true; settingsLoaded = true; if (!prodLoaded) { prodLoaded = true; loadCart(); }
+    applyCfg(); applyProducts(); refresh(); bkBar();
+  } catch (e) { console.error(e); bkTried = false; }
 }
 function applyProducts() {
   P = CFG.seeded ? fsProducts.slice().sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0)) : DEFAULT_P;
@@ -1873,9 +1906,18 @@ async function startSession(u) {
     CFG = { ...CFG, ...(s.data() || {}) }; settingsLoaded = true;
     applyCfg(); applyProducts(); refresh(); maybeSeed();
   }, console.error));
-  unsubs.push(onSnapshot(collection(db, 'products'), s => {
-    fsProducts = s.docs.map(d => fromDoc(d.data())); if (!prodLoaded) { prodLoaded = true; loadCart(); } applyProducts(); refresh();
-  }, console.error));
+  clearTimeout(bkTimer); bkTimer = setTimeout(() => { if (!prodLoaded) loadBackup(); }, 12000);
+  const useProds = docs => {
+    clearTimeout(bkTimer); if (window.VW_BACKUP) { window.VW_BACKUP = false; bkBar(); }
+    fsProducts = docs.map(d => fromDoc(d)); if (!prodLoaded) { prodLoaded = true; loadCart(); } applyProducts(); refresh();
+  };
+  if (isAdmin) { /* الأدمن: قراءة لايف زي الأول، والكاش بيتحدّث مع كل حفظ/تغيير */
+    unsubs.push(onSnapshot(collection(db, 'products'), s => { const docs = s.docs.map(d => d.data()); pCacheSet(docs); useProds(docs); }, e => { console.error(e); loadBackup(); }));
+  } else { /* الزائر: كاش ١٠ دقايق، وبعده قراءة واحدة get بدل listener */
+    const cached = pCacheGet();
+    if (cached) useProds(cached);
+    else getDocs(collection(db, 'products')).then(s => { const docs = s.docs.map(d => d.data()); pCacheSet(docs); useProds(docs); }).catch(e => { console.error(e); loadBackup(); });
+  }
   if (isAdmin) {
     unsubs.push(onSnapshot(collection(db, 'users'), s => {
       admLoaded = true; ADM.users = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.ts || 0) - (a.ts || 0));
