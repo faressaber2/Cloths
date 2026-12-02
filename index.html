@@ -1321,7 +1321,7 @@ function card(p,i,mv){
   return `<div class="cd"${mv?` data-pid="${p.id}"`:''}><div class="im" onclick="openP(${p.id})">${art(p.type,[p.c[0]],false,p.img)}
    ${p.tag?`<span class="tg ${p.tag==='خصم'?'':'s'}">${escH(p.tag)}</span>`:''}
    <button class="fv ${favs.has(p.id)?'on':''}" onclick="event.stopPropagation();fav(${p.id},this)" aria-label="مفضلة"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg></button>
-   ${mv?`<div style="position:absolute;bottom:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;z-index:3" dir="ltr"><button type="button" ${mv.l?'disabled':''} onclick="event.stopPropagation();admMove(${p.id},1)" style="width:40px;height:40px;border-radius:50%;background:#000;color:#fff;font-size:20px;opacity:${mv.l?.3:1}" aria-label="أخّر">&#8249;</button><button type="button" ${mv.f?'disabled':''} onclick="event.stopPropagation();admMove(${p.id},-1)" style="width:40px;height:40px;border-radius:50%;background:#000;color:#fff;font-size:20px;opacity:${mv.f?.3:1}" aria-label="قدّم">&#8250;</button></div>`:''}
+   ${mv?`<div style="position:absolute;bottom:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;z-index:3" dir="ltr"><button type="button" ${mv.l?'disabled':''} onclick="event.stopPropagation();admMove(${p.id},1)" style="width:40px;height:40px;border-radius:50%;background:#000;color:#fff;font-size:20px;opacity:${mv.l?.3:1}" aria-label="أخّر">&#8249;</button><input type="number" inputmode="numeric" min="1" max="${mv.n}" value="${i+1}" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){this.blur()}" onchange="admSetPos(${p.id},this.value)" aria-label="ترتيب" style="width:48px;height:34px;border-radius:17px;border:0;background:rgba(0,0,0,.78);color:#fff;text-align:center;font:700 14px var(--lat);padding:0;-moz-appearance:textfield"><button type="button" ${mv.f?'disabled':''} onclick="event.stopPropagation();admMove(${p.id},-1)" style="width:40px;height:40px;border-radius:50%;background:#000;color:#fff;font-size:20px;opacity:${mv.f?.3:1}" aria-label="قدّم">&#8250;</button></div>`:''}
    </div><div class="tx" onclick="openP(${p.id})"><div class="b">${escH(p.brand)}</div><div class="n">${escH(p.name)}</div>
    <div class="p">${fmt(p.price)}${p.old?`<s>${fmt(p.old)}</s><em>-${Math.round((1-p.price/p.old)*100)}%</em>`:''}</div>${cof(p)}</div></div>`;
 }
@@ -1352,7 +1352,7 @@ function renderShop(){
   let l=vis().filter(p=>(shopCat==='الكل'||p.cat===shopCat)&&(!q||(p.brand+' '+p.name).toLowerCase().includes(q)));
   if(so==='pa')l=l.slice().sort((a,b)=>a.price-b.price);else if(so==='pd')l=l.slice().sort((a,b)=>b.price-a.price);
   const mvOn=!!(ME&&ME.isAdmin)&&!q&&(!so||so==='');window._mvIds=mvOn?l.map(p=>p.id):[];
-  $('#cnt').textContent=l.length+' منتج'+(mvOn?' · وضع الترتيب (أدمن)':'');$('#sg').innerHTML=l.length?l.map((p,i)=>card(p,i,mvOn?{f:i===0,l:i===l.length-1}:null)).join(''):busyCard(vis().length?'مفيش منتجات في القسم ده':'');
+  $('#cnt').textContent=l.length+' منتج'+(mvOn?' · وضع الترتيب (أدمن)':'');$('#sg').innerHTML=l.length?l.map((p,i)=>card(p,i,mvOn?{f:i===0,l:i===l.length-1,n:l.length}:null)).join(''):busyCard(vis().length?'مفيش منتجات في القسم ده':'');
 }
 function renderFavs(){
   const l=vis().filter(p=>favs.has(p.id));
@@ -1706,7 +1706,7 @@ const _ok=t=>t&&/^(INPUT|TEXTAREA)$/.test(t.tagName);
   }
   document.addEventListener('pointerdown',function(e){
     if(!(window._mvIds&&window._mvIds.length)||(e.pointerType==='mouse'&&e.button!==0))return;
-    if(e.target.closest&&e.target.closest('button'))return;var c=cardOf(e);if(!c)return;
+    if(e.target.closest&&e.target.closest('button,input'))return;var c=cardOf(e);if(!c)return;
     S={el:c,x:e.clientX,y:e.clientY,t:e.pointerType};
     if(e.pointerType!=='mouse')T=setTimeout(begin,420);
   },true);
@@ -2342,6 +2342,13 @@ window.admReorder = async ids => {
   const B = A.map(x => { if (!set.has(x.id)) return x; const nid = q.shift(); return P.find(y => y.id === nid); });
   const ch = B.map((x, k) => [x, k]).filter(([x, k]) => x.ord !== k); if (!ch.length) { refresh(); return; }
   try { const b = writeBatch(db); ch.forEach(([x, k]) => b.update(doc(db, 'products', String(x.id)), { ord: k })); await b.commit(); toast('اتحفظ الترتيب'); } catch (e) { fail(e); refresh(); }
+};
+window.admSetPos = async (id, v) => {
+  if (!ME || !ME.isAdmin) return;
+  const L = (window._mvIds || []).slice(), i = L.indexOf(id); if (i < 0) return;
+  let n = Math.round(Number(v)); if (!isFinite(n)) { refresh(); return; } n = Math.max(1, Math.min(L.length, n));
+  if (n - 1 === i) { refresh(); return; }
+  L.splice(i, 1); L.splice(n - 1, 0, id); await window.admReorder(L);
 };
 window.admMove = async (id, d) => {
   if (!ME || !ME.isAdmin) return;
