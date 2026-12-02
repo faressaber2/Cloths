@@ -2339,7 +2339,7 @@ window.admReorder = async ids => {
   if (!ME || !ME.isAdmin || !Array.isArray(ids) || ids.length < 2) return;
   const A = P.slice().sort((x, y) => (x.ord ?? 0) - (y.ord ?? 0)), set = new Set(ids), q = ids.slice();
   if (!ids.every(i => A.some(x => x.id === i))) return;
-  const B = A.map(x => set.has(x.id) ? P.find(y => y.id === q.shift()) : x);
+  const B = A.map(x => { if (!set.has(x.id)) return x; const nid = q.shift(); return P.find(y => y.id === nid); });
   const ch = B.map((x, k) => [x, k]).filter(([x, k]) => x.ord !== k); if (!ch.length) { refresh(); return; }
   try { const b = writeBatch(db); ch.forEach(([x, k]) => b.update(doc(db, 'products', String(x.id)), { ord: k })); await b.commit(); toast('اتحفظ الترتيب'); } catch (e) { fail(e); refresh(); }
 };
