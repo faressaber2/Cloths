@@ -1317,10 +1317,11 @@ function goShop(c){shopCat=c;go('shop')}
 
 /* ================= RENDER ================= */
 const vis=()=>P.filter(p=>!p.hidden);
-function card(p,i){
+function card(p,i,mv){
   return `<div class="cd"><div class="im" onclick="openP(${p.id})">${art(p.type,[p.c[0]],false,p.img)}
    ${p.tag?`<span class="tg ${p.tag==='خصم'?'':'s'}">${escH(p.tag)}</span>`:''}
    <button class="fv ${favs.has(p.id)?'on':''}" onclick="event.stopPropagation();fav(${p.id},this)" aria-label="مفضلة"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg></button>
+   ${mv?`<div style="position:absolute;bottom:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;z-index:3" dir="ltr"><button type="button" ${mv.f?'disabled':''} onclick="event.stopPropagation();admMove(${p.id},-1)" style="width:40px;height:40px;border-radius:50%;background:#000;color:#fff;font-size:20px;opacity:${mv.f?.3:1}" aria-label="قدّم">&#8249;</button><button type="button" ${mv.l?'disabled':''} onclick="event.stopPropagation();admMove(${p.id},1)" style="width:40px;height:40px;border-radius:50%;background:#000;color:#fff;font-size:20px;opacity:${mv.l?.3:1}" aria-label="أخّر">&#8250;</button></div>`:''}
    </div><div class="tx" onclick="openP(${p.id})"><div class="b">${escH(p.brand)}</div><div class="n">${escH(p.name)}</div>
    <div class="p">${fmt(p.price)}${p.old?`<s>${fmt(p.old)}</s><em>-${Math.round((1-p.price/p.old)*100)}%</em>`:''}</div>${cof(p)}</div></div>`;
 }
@@ -1350,7 +1351,8 @@ function renderShop(){
   const q=(($('#sq')||{}).value||'').trim().toLowerCase(),so=($('#ss')||{}).value;
   let l=vis().filter(p=>(shopCat==='الكل'||p.cat===shopCat)&&(!q||(p.brand+' '+p.name).toLowerCase().includes(q)));
   if(so==='pa')l=l.slice().sort((a,b)=>a.price-b.price);else if(so==='pd')l=l.slice().sort((a,b)=>b.price-a.price);
-  $('#cnt').textContent=l.length+' منتج';$('#sg').innerHTML=l.length?l.map(card).join(''):busyCard(vis().length?'مفيش منتجات في القسم ده':'');
+  const mvOn=!!(ME&&ME.isAdmin)&&!q&&(!so||so==='');window._mvIds=mvOn?l.map(p=>p.id):[];
+  $('#cnt').textContent=l.length+' منتج'+(mvOn?' · وضع الترتيب (أدمن)':'');$('#sg').innerHTML=l.length?l.map((p,i)=>card(p,i,mvOn?{f:i===0,l:i===l.length-1}:null)).join(''):busyCard(vis().length?'مفيش منتجات في القسم ده':'');
 }
 function renderFavs(){
   const l=vis().filter(p=>favs.has(p.id));
@@ -2292,6 +2294,14 @@ window.admRefuse = async id => { const o = ADM.orders.find(x => x.id === id); if
 window.admDelOrder = async id => { if (await ask('حذف الطلب نهائياً؟', 'حذف')) deleteDoc(doc(db, 'orders', id)).then(() => toast('اتحذف')).catch(fail); };
 window.admBlock = async (id, v) => { if (await ask(v ? 'حظر العميل ده؟ مش هيقدر يدخل المتجر.' : 'فك الحظر عن العميل؟', v ? 'حظر' : 'فك الحظر', v)) updateDoc(doc(db, 'users', id), { blocked: v }).catch(fail); };
 window.admLink = id => { const p = P.find(x => x.id === id); if (p) copyLink(prodUrl(p)); };
+window.admMove = async (id, d) => {
+  if (!ME || !ME.isAdmin) return;
+  const L = window._mvIds || [], i = L.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= L.length) return;
+  const A = P.slice().sort((x, y) => (x.ord ?? 0) - (y.ord ?? 0)), ia = A.findIndex(x => x.id === id), ib = A.findIndex(x => x.id === L[j]); if (ia < 0 || ib < 0) return;
+  [A[ia], A[ib]] = [A[ib], A[ia]];
+  const ch = A.map((x, k) => [x, k]).filter(([x, k]) => x.ord !== k); if (!ch.length) return;
+  try { const b = writeBatch(db); ch.forEach(([x, k]) => b.update(doc(db, 'products', String(x.id)), { ord: k })); await b.commit(); toast('اتحرّك المنتج'); } catch (e) { fail(e); }
+};
 window.admHide = id => { const p = P.find(x => x.id === id); updateDoc(doc(db, 'products', String(id)), { hidden: !p.hidden }).catch(fail); };
 window.admDelP = async id => { if (await ask('حذف المنتج نهائياً؟', 'حذف')) deleteDoc(doc(db, 'products', String(id))).then(() => toast('اتحذف')).catch(fail); };
 window.admDup = async id => {
