@@ -1318,7 +1318,7 @@ function goShop(c){shopCat=c;go('shop')}
 /* ================= RENDER ================= */
 const vis=()=>P.filter(p=>!p.hidden);
 function card(p,i,mv){
-  return `<div class="cd"><div class="im" onclick="openP(${p.id})">${art(p.type,[p.c[0]],false,p.img)}
+  return `<div class="cd"${mv?` data-pid="${p.id}"`:''}><div class="im" onclick="openP(${p.id})">${art(p.type,[p.c[0]],false,p.img)}
    ${p.tag?`<span class="tg ${p.tag==='خصم'?'':'s'}">${escH(p.tag)}</span>`:''}
    <button class="fv ${favs.has(p.id)?'on':''}" onclick="event.stopPropagation();fav(${p.id},this)" aria-label="مفضلة"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg></button>
    ${mv?`<div style="position:absolute;bottom:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;z-index:3" dir="ltr"><button type="button" ${mv.l?'disabled':''} onclick="event.stopPropagation();admMove(${p.id},1)" style="width:40px;height:40px;border-radius:50%;background:#000;color:#fff;font-size:20px;opacity:${mv.l?.3:1}" aria-label="أخّر">&#8249;</button><button type="button" ${mv.f?'disabled':''} onclick="event.stopPropagation();admMove(${p.id},-1)" style="width:40px;height:40px;border-radius:50%;background:#000;color:#fff;font-size:20px;opacity:${mv.f?.3:1}" aria-label="قدّم">&#8250;</button></div>`:''}
@@ -1679,6 +1679,47 @@ const _ok=t=>t&&/^(INPUT|TEXTAREA)$/.test(t.tagName);
       else alert(ios?'اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية"':'من قائمة المتصفح (⋮) اختار "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية"');
     };
   });
+})();
+</script>
+<script>
+/* سحب وإفلات لترتيب المنتجات (أدمن بس): ضغطة طويلة على الموبايل، سحب بالماوس على الكمبيوتر */
+(function(){
+  var st=document.createElement('style');st.textContent='#sg .cd[data-pid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#sg .cd.vwdg{opacity:.25}.vwfly{position:fixed;z-index:99999;pointer-events:none;margin:0;transform:scale(1.06);box-shadow:0 18px 40px rgba(0,0,0,.35);border-radius:24px;background:#fff;transition:none}';document.head.appendChild(st);
+  var T=null,S=null,D=null,sup=0,scr=null;
+  function cardOf(e){var t=e.target;return t&&t.closest?t.closest('#sg .cd[data-pid]'):null}
+  function begin(){
+    if(!S)return;var el=S.el,r=el.getBoundingClientRect();
+    var f=el.cloneNode(true);f.className='cd vwfly';f.style.width=r.width+'px';f.style.left=r.left+'px';f.style.top=r.top+'px';document.body.appendChild(f);
+    el.classList.add('vwdg');D={el:el,fly:f,ox:S.x-r.left,oy:S.y-r.top,x:S.x,y:S.y};try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}
+    scr=setInterval(function(){if(!D)return;var h=window.innerHeight;if(D.y<90)window.scrollBy(0,-14);else if(D.y>h-130)window.scrollBy(0,14);over()},30);
+  }
+  function over(){
+    if(!D)return;var f=D.fly;f.style.left=(D.x-D.ox)+'px';f.style.top=(D.y-D.oy)+'px';
+    var t=document.elementFromPoint(D.x,D.y);t=t&&t.closest?t.closest('#sg .cd[data-pid]'):null;
+    if(t&&t!==D.el){var g=D.el.parentNode,kids=[].slice.call(g.children),i=kids.indexOf(D.el),j=kids.indexOf(t);g.insertBefore(D.el,j>i?t.nextSibling:t)}
+  }
+  function end(save){
+    clearTimeout(T);T=null;if(scr){clearInterval(scr);scr=null}
+    if(D){var ids=[].slice.call(document.querySelectorAll('#sg .cd[data-pid]')).map(function(c){return +c.dataset.pid});D.fly.remove();D.el.classList.remove('vwdg');D=null;sup=Date.now();
+      if(save&&window.admReorder)window.admReorder(ids);else if(window.renderShop)renderShop()}
+    S=null;
+  }
+  document.addEventListener('pointerdown',function(e){
+    if(!(window._mvIds&&window._mvIds.length)||(e.pointerType==='mouse'&&e.button!==0))return;
+    if(e.target.closest&&e.target.closest('button'))return;var c=cardOf(e);if(!c)return;
+    S={el:c,x:e.clientX,y:e.clientY,t:e.pointerType};
+    if(e.pointerType!=='mouse')T=setTimeout(begin,420);
+  },true);
+  document.addEventListener('pointermove',function(e){
+    if(D){D.x=e.clientX;D.y=e.clientY;over();return}
+    if(!S)return;var dx=e.clientX-S.x,dy=e.clientY-S.y;
+    if(Math.hypot(dx,dy)>(S.t==='mouse'?6:10)){if(S.t==='mouse'){begin();D.x=e.clientX;D.y=e.clientY;over()}else{clearTimeout(T);T=null;S=null}}
+  },true);
+  document.addEventListener('pointerup',function(){if(D)end(true);else{clearTimeout(T);T=null;S=null}},true);
+  document.addEventListener('pointercancel',function(){if(D)end(false);else{clearTimeout(T);T=null;S=null}},true);
+  document.addEventListener('touchmove',function(e){if(D&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
+  document.addEventListener('contextmenu',function(e){if(cardOf(e)&&window._mvIds&&window._mvIds.length)e.preventDefault()},true);
+  document.addEventListener('click',function(e){if(Date.now()-sup<350&&cardOf(e)){e.stopPropagation();e.preventDefault()}},true);
 })();
 </script>
 <script type="module">
@@ -2294,6 +2335,14 @@ window.admRefuse = async id => { const o = ADM.orders.find(x => x.id === id); if
 window.admDelOrder = async id => { if (await ask('حذف الطلب نهائياً؟', 'حذف')) deleteDoc(doc(db, 'orders', id)).then(() => toast('اتحذف')).catch(fail); };
 window.admBlock = async (id, v) => { if (await ask(v ? 'حظر العميل ده؟ مش هيقدر يدخل المتجر.' : 'فك الحظر عن العميل؟', v ? 'حظر' : 'فك الحظر', v)) updateDoc(doc(db, 'users', id), { blocked: v }).catch(fail); };
 window.admLink = id => { const p = P.find(x => x.id === id); if (p) copyLink(prodUrl(p)); };
+window.admReorder = async ids => {
+  if (!ME || !ME.isAdmin || !Array.isArray(ids) || ids.length < 2) return;
+  const A = P.slice().sort((x, y) => (x.ord ?? 0) - (y.ord ?? 0)), set = new Set(ids), q = ids.slice();
+  if (!ids.every(i => A.some(x => x.id === i))) return;
+  const B = A.map(x => set.has(x.id) ? P.find(y => y.id === q.shift()) : x);
+  const ch = B.map((x, k) => [x, k]).filter(([x, k]) => x.ord !== k); if (!ch.length) { refresh(); return; }
+  try { const b = writeBatch(db); ch.forEach(([x, k]) => b.update(doc(db, 'products', String(x.id)), { ord: k })); await b.commit(); toast('اتحفظ الترتيب'); } catch (e) { fail(e); refresh(); }
+};
 window.admMove = async (id, d) => {
   if (!ME || !ME.isAdmin) return;
   const L = window._mvIds || [], i = L.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= L.length) return;
