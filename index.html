@@ -1792,10 +1792,14 @@ function applyCfg() {
 }
 /* نسخة احتياطية: لو قراءة Firestore فشلت (حصة/صلاحيات/شبكة) نعرض المنتجات من products-snapshot.json بدل شاشة فاضية */
 let bkTried = false, bkTimer = null;
-/* كاش المنتجات: قراءة واحدة كل ١٠ دقايق بدل قراءة مع كل فتح للصفحة (تخفيف قراءات Firestore) */
+/* كاش المنتجات والإعدادات: قراءة واحدة كل ١٠ دقايق بدل قراءة مع كل فتح للصفحة (تخفيف قراءات Firestore) */
 const PCK = 'vw_prod_cache_v1', PTTL = 10 * 60 * 1000;
-const pCacheGet = () => { try { const c = JSON.parse(localStorage.getItem(PCK) || 'null'); return c && Array.isArray(c.docs) && c.docs.length && Date.now() - c.ts < PTTL ? c.docs : null; } catch (e) { return null; } };
-const pCacheSet = docs => { try { localStorage.setItem(PCK, JSON.stringify({ ts: Date.now(), docs })); } catch (e) {} };
+const cRaw = () => { try { return JSON.parse(localStorage.getItem(PCK) || 'null') || {}; } catch (e) { return {}; } };
+const cWrite = c => { try { localStorage.setItem(PCK, JSON.stringify(c)); } catch (e) {} };
+const pCacheGet = () => { const c = cRaw(); return Array.isArray(c.docs) && c.docs.length && Date.now() - c.ts < PTTL ? c.docs : null; };
+const pCacheSet = docs => { const c = cRaw(); c.docs = docs; c.ts = Date.now(); cWrite(c); };
+const cfgCacheGet = () => { const c = cRaw(); return c.cfg && c.cts && Date.now() - c.cts < PTTL ? c.cfg : null; };
+const cfgCacheSet = cfg => { const c = cRaw(); c.cfg = cfg; c.cts = Date.now(); cWrite(c); };
 /* products-snapshot.json: صيغة الملف الاحتياطي -> نفس شكل مستند Firestore (اللي ملوش ord ييجي في الآخر بترتيب id) */
 const snapToDoc = (s, k) => {
   const imgs = Array.isArray(s.images) ? s.images.slice() : (s.imgs || []), main = s.main_image || s.img || imgs[0] || '';
@@ -1902,10 +1906,14 @@ async function startSession(u) {
     if (Array.isArray(d.cart)) pendRemote = d.cart;
     paintMe();
   }, console.error));
-  unsubs.push(onSnapshot(doc(db, 'settings', 'store'), s => {
-    CFG = { ...CFG, ...(s.data() || {}) }; settingsLoaded = true;
-    applyCfg(); applyProducts(); refresh(); maybeSeed();
-  }, console.error));
+  const useCfg = d => { CFG = { ...CFG, ...(d || {}) }; settingsLoaded = true; applyCfg(); applyProducts(); refresh(); maybeSeed(); };
+  if (isAdmin) { /* الأدمن: لايف، والكاش بيتحدّث مع كل حفظ */
+    unsubs.push(onSnapshot(doc(db, 'settings', 'store'), s => { const d = s.data() || {}; cfgCacheSet(d); useCfg(d); }, console.error));
+  } else { /* الزائر: من الكاش، وبعده قراءة واحدة get */
+    const cc = cfgCacheGet();
+    if (cc) useCfg(cc);
+    else getDoc(doc(db, 'settings', 'store')).then(s => { const d = s.data() || {}; cfgCacheSet(d); useCfg(d); }).catch(console.error);
+  }
   clearTimeout(bkTimer); bkTimer = setTimeout(() => { if (!prodLoaded) loadBackup(); }, 12000);
   const useProds = docs => {
     clearTimeout(bkTimer); if (window.VW_BACKUP) { window.VW_BACKUP = false; bkBar(); }
