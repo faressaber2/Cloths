@@ -1,11 +1,80 @@
 {
- "generated_at": "2026-12-05T13:30:00+02:00",
- "note": "Snapshot rebuilt from a live Firestore read of the products collection (66 docs) at 2026-12-05 13:30 EET. Costs are deliberately not included in this public file.",
+ "generated_at": "2026-12-05T22:15:00+02:00",
+ "note": "Snapshot rebuilt from a live Firestore read of the products collection (68 docs) at 2026-12-05 22:10 EET. Costs are deliberately not included in this public file.",
  "section_counts": {
-  "فايب وير": 66
+  "فايب وير": 68
  },
- "count": 66,
+ "count": 68,
  "products": [
+  {
+   "id": "1796485812241",
+   "name": "كرة تدريب الملاكمة",
+   "price": 325,
+   "section": "فايب وير",
+   "cat": "إكسسوار",
+   "images": [
+    "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796485762/vibewear/products/emuypbkynz1hkoi1nhws.jpg",
+    "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796485778/vibewear/products/pvyofeud1dhl1tj2zn6f.jpg",
+    "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796485795/vibewear/products/d9jmaazdjiaibbamfbzq.jpg"
+   ],
+   "main_image": "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796485762/vibewear/products/emuypbkynz1hkoi1nhws.jpg",
+   "colors": [
+    {
+     "n": "أحمر",
+     "h": "#c62828"
+    }
+   ],
+   "sizes": [
+    "مقاس واحد"
+   ],
+   "ord": -106,
+   "hidden": false,
+   "brand": "Vibe Wear",
+   "type": "cap",
+   "desc": "كرة تدريب الملاكمة بشريطة على الراس — بتحسن سرعة رد فعلك ودقة ضربتك، ومفيدة للتمارين في البيت. شحن مجاني ودفع عند الاستلام.",
+   "cost": null,
+   "stock": {},
+   "out": [],
+   "offers": [],
+   "free_shipping": true,
+   "old_price": null,
+   "tag": ""
+  },
+  {
+   "id": "1796483042285",
+   "name": "كبة ميني USB",
+   "price": 299,
+   "section": "فايب وير",
+   "cat": "إكسسوار",
+   "images": [
+    "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796482898/vibewear/products/d8jiav3gb7odmynwc0do.jpg",
+    "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796482917/vibewear/products/lscjclncqjgwsnzhqgyo.jpg",
+    "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796482938/vibewear/products/e91w27lxcihdkxkswnh3.jpg",
+    "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796482955/vibewear/products/hbnozgmtcesbslrn7g3l.jpg"
+   ],
+   "main_image": "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796482898/vibewear/products/d8jiav3gb7odmynwc0do.jpg",
+   "colors": [
+    {
+     "n": "وردي",
+     "h": "#cc958a"
+    }
+   ],
+   "sizes": [
+    "مقاس واحد"
+   ],
+   "ord": -105,
+   "hidden": false,
+   "brand": "Vibe Wear",
+   "type": "cap",
+   "desc": "كبة ميني USB بتفرم توم وبصل وخضار ولحمة في ثانية، وتتغسل تحت الحنفية. شحن مجاني ودفع عند الاستلام.",
+   "cost": null,
+   "stock": {},
+   "out": [],
+   "offers": [],
+   "free_shipping": true,
+   "old_price": null,
+   "tag": ""
+  },
   {
    "id": "1796445626821",
    "name": "جاكيت جلد جيوب",
@@ -2954,7 +3023,7 @@
  ],
  "missing_fields": {},
  "sources": [
-  "live Firestore read 2026-12-05 13:30 (products, 66 docs)"
+  "live Firestore read 2026-12-05 22:10 (products, 68 docs)"
  ],
  "missing_summary": {
   "desc": 5
