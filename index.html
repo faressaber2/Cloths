@@ -1186,7 +1186,7 @@ body.lgo .vwfab,html.vw-lock .vwfab{display:none!important}
     <button onclick="go('favs')">المفضلة<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button onclick="editProfile()">تعديل الاسم والعنوان<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button onclick="openWA()">تواصل عبر واتساب<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <button onclick="FB.logout()" style="color:#b3261e">تسجيل الخروج<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button onclick="accountAuth()" id="authBtn" style="color:#b3261e"><span id="authBtnT">تسجيل الخروج</span><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   </div>
 </section>
 
@@ -1782,12 +1782,19 @@ function resetApp() {
   upd(); updNav(); $$('.screen').forEach(s => s.classList.remove('on')); $('#s-home').classList.add('on');
   document.body.classList.remove('adm', 'hn'); renderHome();
 }
+function accountAuth() {
+  if (ME && ME.isGuest) {
+    try { localStorage.setItem('vw_cart_stash', localStorage.getItem('vw_cart_' + ME.uid) || '[]'); } catch (e) {}
+    showLogin();
+  } else { FB.logout(); }
+}
 function paintMe() {
   if (!ME) return;
   $('#pfN').textContent = ME.name || 'أهلاً بيك';
   $('#pfP').textContent = ME.phone || '';
   $('#pfA').textContent = (ME.name || 'B').trim().charAt(0).toUpperCase();
   $('#admBtn').style.display = ME.isAdmin ? 'flex' : 'none';
+  const ab = $('#authBtnT'); if (ab) ab.textContent = ME.isGuest ? 'تسجيل الدخول / إنشاء حساب' : 'تسجيل الخروج';
 }
 function applyCfg() {
   SHIP = 0; FREE = 0;
@@ -1896,16 +1903,40 @@ function proceed() { lgBusy = false; stopAll(); startSession(auth.currentUser); 
 onAuthStateChanged(auth, u => {
   if (lgBusy) return;
   stopAll();
-  if (!u) { showLogin(); return; }
+  if (!u) { guestSession(); return; }
   startSession(u);
 });
+
+/* زائر: بدل بوابة التسجيل، بنعمل حساب صامت على الجهاز ونفتح المتجر على طول */
+let guestBusy = false;
+async function guestSession() {
+  if (guestBusy) return;
+  guestBusy = true;
+  try {
+    let gc = null;
+    try { gc = JSON.parse(localStorage.getItem('vw_guest') || 'null'); } catch (e) {}
+    if (gc && gc.e && gc.p) {
+      try { await signInWithEmailAndPassword(auth, gc.e, gc.p); return; }
+      catch (e) { try { localStorage.removeItem('vw_guest'); } catch (x) {} }
+    }
+    const rnd = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const gEmail = rnd + '@guest.vibewear';
+    const gPw = rnd + 'Aa1' + Math.random().toString(36).slice(2, 8);
+    await createUserWithEmailAndPassword(auth, gEmail, gPw);
+    try { localStorage.setItem('vw_guest', JSON.stringify({ e: gEmail, p: gPw })); } catch (e) {}
+  } catch (e) {
+    console.error('guest session failed', e);
+    showLogin();
+  } finally { guestBusy = false; }
+}
 
 async function startSession(u) {
   if (!u) { showLogin(); return; }
   hideLogin();
-  const phone = (u.email || '').split('@')[0], isAdmin = u.email === ADMIN_EMAIL;
+  const isGuest = /@guest\.vibewear$/.test(u.email || '');
+  const phone = isGuest ? '' : (u.email || '').split('@')[0], isAdmin = u.email === ADMIN_EMAIL;
   const ref = doc(db, 'users', u.uid);
-  ME = { uid: u.uid, phone, name: isAdmin ? 'الأدمن' : 'عميل', isAdmin }; if (!isAdmin) window.vwPushLogin && vwPushLogin(u.uid);
+  ME = { uid: u.uid, phone, name: isAdmin ? 'الأدمن' : (isGuest ? 'زائر' : 'عميل'), isAdmin, isGuest }; if (!isAdmin) window.vwPushLogin && vwPushLogin(u.uid);
   paintMe();
 
   unsubs.push(onSnapshot(ref, s => {
@@ -2030,7 +2061,7 @@ window.FB = {
   logout: () => signOut(auth),
   saveOrder: async o => {
     const ref = doc(collection(db, 'orders'));
-    await setDoc(ref, clean({ ...o, uid: ME.uid, acct: ME.phone, ts: Date.now() }));
+    await setDoc(ref, clean({ ...o, uid: ME.uid, acct: ME.phone || (o.ship && o.ship.phone) || '', ts: Date.now() }));
     o.id = ref.id;
     try { await updateDoc(doc(db, 'users', ME.uid), { lastShip: clean(o.ship), ...((!ME.name || ME.name === 'عميل') && o.ship.name ? { name: o.ship.name } : {}) }); } catch (e) {}
   }
@@ -2484,7 +2515,7 @@ let prodLoaded = false, pendRemote = null;
 function loadCart() {
   let c = [], fromServer = false; try { c = JSON.parse(localStorage.getItem('vw_cart_' + ME.uid) || '[]'); } catch (e) {}
   try { JSON.parse(localStorage.getItem('vw_fav_' + ME.uid) || '[]').forEach(i => favs.add(i)); } catch (e) {}
-  if (!Array.isArray(c) || !c.length) { if (Array.isArray(pendRemote)) { c = pendRemote; fromServer = true; } else c = []; }
+  if (!Array.isArray(c) || !c.length) { if (Array.isArray(pendRemote)) { c = pendRemote; fromServer = true; } else { c = []; try { const st = JSON.parse(localStorage.getItem('vw_cart_stash') || '[]'); if (Array.isArray(st) && st.length) { c = st; localStorage.removeItem('vw_cart_stash'); } } catch (e) {} } }
   cart = c.filter(i => i && i.id && i.q > 0); cartReady = true;
   if (ME) cartSent = ME.uid + '|' + JSON.stringify(cart); /* السلة اللي اتقرت = المرجع، فمفيش كتابة سلة عند فتح الصفحة */
   upd();
