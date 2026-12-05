@@ -1,11 +1,44 @@
 {
- "generated_at": "2026-12-05T22:15:00+02:00",
- "note": "Snapshot rebuilt from a live Firestore read of the products collection (68 docs) at 2026-12-05 22:10 EET. Costs are deliberately not included in this public file.",
+ "generated_at": "2026-12-05T23:00:00+02:00",
+ "note": "Snapshot: 68 docs from a live Firestore read at 2026-12-05 22:10 EET, plus the camera product (1796503985913) added 2026-12-05 22:55 EET. Costs are deliberately not included in this public file.",
  "section_counts": {
-  "فايب وير": 68
+  "فايب وير": 69
  },
- "count": 68,
+ "count": 69,
  "products": [
+  {
+   "id": "1796503985913",
+   "name": "كاميرا مراقبة ذكية",
+   "price": 650,
+   "section": "فايب وير",
+   "cat": "إكسسوار",
+   "images": [
+    "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796503946/vibewear/products/dfchb5tdwspqxrpgz8f1.jpg",
+    "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796503958/vibewear/products/k08sw2qadgyh20wplsap.jpg"
+   ],
+   "main_image": "https://res.cloudinary.com/nffu7d5x/image/upload/f_auto,q_auto/v1796503946/vibewear/products/dfchb5tdwspqxrpgz8f1.jpg",
+   "colors": [
+    {
+     "n": "أسود",
+     "h": "#0c0d10"
+    }
+   ],
+   "sizes": [
+    "مقاس واحد"
+   ],
+   "ord": -107,
+   "hidden": false,
+   "brand": "Vibe Wear",
+   "type": "cap",
+   "desc": "كاميرا مراقبة ذكية صغيرة بتتوصل واي فاي، بتسجل بدقة عالية وفيها رؤية ليلية. شحن مجاني ودفع عند الاستلام.",
+   "cost": null,
+   "stock": {},
+   "out": [],
+   "offers": [],
+   "free_shipping": true,
+   "old_price": null,
+   "tag": ""
+  },
   {
    "id": "1796485812241",
    "name": "كرة تدريب الملاكمة",
@@ -3023,7 +3056,8 @@
  ],
  "missing_fields": {},
  "sources": [
-  "live Firestore read 2026-12-05 22:10 (products, 68 docs)"
+  "live Firestore read 2026-12-05 22:10 (products, 68 docs)",
+  "Firestore doc 1796503985913 read 2026-12-05 22:54 (camera)"
  ],
  "missing_summary": {
   "desc": 5
