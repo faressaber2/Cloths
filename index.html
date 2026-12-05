@@ -855,6 +855,9 @@ body.off .top{top:calc(28px + env(safe-area-inset-top,0px))}body.off .chips,body
 .pm-f .ab{min-width:96px}
 .pof{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}.pof span{background:#eef7ee;color:#1b5e20;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700}
 .cof{margin-top:4px;font-size:11px;font-weight:700;color:#1b5e20;line-height:1.5}
+.pcod{margin:10px 0 14px;padding:10px 12px;border-radius:12px;background:#f4f4f1;color:#111;font-size:12.5px;font-weight:700;line-height:1.6;text-align:center}
+.wafab{position:fixed;left:14px;bottom:96px;width:52px;height:52px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.28);z-index:45;border:0;padding:0;cursor:pointer}
+.wafab svg{width:28px;height:28px;fill:#fff}
 .oh{margin:8px 20px 0;padding:10px 12px;border-radius:12px;background:#eef7ee;color:#1b5e20;font-size:13px;font-weight:600;line-height:1.6}
 </style>
 <style id="vwai-css">
@@ -1198,6 +1201,7 @@ body.lgo .vwfab,html.vw-lock .vwfab{display:none!important}
   <button data-t="account" onclick="go('account')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>حسابي</button>
 </nav>
 <div class="pov" id="pov" onclick="if(event.target===this)closePicker()"><div class="psh"><div class="pgrab"></div><div class="phd"><h3 id="ptt">اختر المحافظة</h3><button class="pcl" onclick="closePicker()" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="psr"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="psi" placeholder="ابحث..." oninput="renderPick()"></div><div class="pls" id="pls"></div></div></div>
+<button type="button" class="wafab" id="wafab" onclick="waFab()" aria-label="واتساب"><svg viewBox="0 0 24 24"><path d="M12.04 2a9.9 9.9 0 00-8.5 14.9L2 22l5.2-1.5A9.9 9.9 0 1012.04 2zm5.8 14.1c-.25.7-1.45 1.35-2 1.4-.5.05-1.15.07-1.85-.12-.43-.13-.98-.32-1.68-.62-2.96-1.28-4.9-4.27-5.05-4.47-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.17 1.03-2.46.27-.3.6-.37.8-.37h.57c.18 0 .43-.07.67.52.25.6.85 2.07.92 2.22.08.15.13.32.03.52-.1.2-.15.32-.3.5-.15.17-.32.38-.45.5-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.05 1.13 1 2.08 1.32 2.38 1.47.3.15.47.12.65-.07.17-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.72.82 2.02.97.3.15.5.22.57.35.08.12.08.72-.17 1.42z"/></svg></button>
 <div class="ts" id="ts"></div>
 
 <!-- ============ LOGIN PAGE (صفحة كاملة منفصلة) ============ -->
@@ -1374,7 +1378,7 @@ function openP(id){
   cur=P.find(p=>p.id===id);sel={size:null,ci:0};const p=cur;
   $('#pd').innerHTML=`<div id="galw">${galHtml(p,0)}</div>
   <div class="pb"><div class="b">${escH(p.brand)}</div><h1>${escH(p.name)}</h1>
-  <div class="pr">${fmt(p.price)}${p.old?`<s>${fmt(p.old)}</s>`:''}</div>${pof(p)}
+  <div class="pr">${fmt(p.price)}${p.old?`<s>${fmt(p.old)}</s>`:''}</div>${pof(p)}<div class="pcod">الدفع عند الاستلام · شحن مجاني · عاين وارجع مجانًا</div>
   <button type="button" onclick="shareP()" style="display:flex;align-items:center;gap:6px;margin:0 0 14px;padding:0;background:none;border:0;font:inherit;font-size:13px;color:inherit;opacity:.7;text-decoration:underline;cursor:pointer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>مشاركة رابط المنتج</button>
   <div class="lb"><span>اللون <i id="cn">${escH(p.col[0][1])}</i></span></div>
   <div class="op">${p.col.map((c,i)=>`<button class="sw ${i?'':'on'}" style="background:${c[0]}" onclick="pickCol(${i},this)" aria-label="${escH(c[1])}"></button>`).join('')}</div>
@@ -1382,8 +1386,8 @@ function openP(id){
   <div class="op" id="szs">${p.sz.map(s=>`<button class="o ${szOff(p,s,0)?'x':''}" data-s="${escH(s)}" onclick="pickSz(this,this.dataset.s)">${escH(s)}</button>`).join('')}</div>
   <div style="display:flex;gap:10px;margin:14px 0 4px"><button onclick="openSizeAI()" style="flex:1;height:48px;border-radius:14px;background:#fff;color:#000;font:inherit;font-weight:600;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer">اعرف مقاسي ✨</button>${vwWear(p)?`<button onclick="openTryOn()" style="flex:1;height:48px;border-radius:14px;background:#fff;color:#000;font:inherit;font-weight:600;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer">جرّب عليك ✨</button>`:''}</div>
   <div class="ac"><details open><summary>الوصف</summary><p>${escH(p.desc)}</p></details>
-  <details><summary>الشحن والتوصيل</summary><p>شحن لكل محافظات مصر خلال ٢ إلى ٥ أيام عمل. الشحن مجاني على كل الطلبات.</p></details>
-  <details><summary>المعاينة والاستلام</summary><p>عاين قبل ما تدفع. ولو مش عاجبك، ترجّعه مجانًا.</p></details></div></div>`;
+  <details open><summary>الشحن والتوصيل</summary><p>شحن لكل محافظات مصر خلال ٢ إلى ٥ أيام عمل. الشحن مجاني على كل الطلبات.</p></details>
+  <details open><summary>المعاينة والاستلام</summary><p>عاين قبل ما تدفع. ولو مش عاجبك، ترجّعه مجانًا.</p></details></div></div>`;
   $('#cta-p').textContent=fmt(p.price);
   galInit();
   go('product');
@@ -1637,6 +1641,7 @@ function shipCard(o){
   return `<div class="sc"><h4>عنوان الشحن</h4><div><b>المستلم:</b><span>${escH(x.name)}</span></div><div><b>الموبايل:</b><span style="direction:ltr">${escH(x.phone)}</span></div><div><b>المحافظة:</b><span>${escH(x.gov)} — ${escH(x.city)}</span></div><div><b>العنوان:</b><span>${escH(x.addr)}</span></div></div>`;
 }
 function openWA(){const n=(CFG.wa||'').replace(/\D/g,'');if(!n){toast('رقم الواتساب لسه مش متضاف');return}window.open('https://wa.me/'+(n.startsWith('0')?'2'+n:n),'_blank')}
+function waFab(){const on=document.querySelector('#s-product.on');const t=(on&&cur)?('أهلاً، عندي سؤال عن «'+cur.name+'» ('+fmt(cur.price)+')'):'أهلاً، عندي سؤال عن منتجات Vibe Wear';window.open('https://wa.me/'+waNum()+'?text='+encodeURIComponent(t),'_blank')}
 let tt;function toast(m){const t=$('#ts');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1500)}
 renderHome();
 function setOff(){document.body.classList.toggle('off',!NETOK())}
