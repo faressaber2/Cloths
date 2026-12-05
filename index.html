@@ -1291,7 +1291,7 @@ function art(t,c,dark,img){return `<div class="ph"><img src="${img}" alt="" load
 const DEFAULT_P=[]; // الكتالوج التجريبي اتشال: المتجر يعرض بيانات حقيقية بس
 
 /* ================= PRODUCT LINKS ================= */
-let DEEP=null;try{DEEP=new URLSearchParams(location.search).get('p')}catch(e){}
+let DEEP=null;try{DEEP=new URLSearchParams(location.search).get('p')}catch(e){}let DEEP0=DEEP;
 const prodUrl=p=>location.origin+location.pathname+'?p='+encodeURIComponent(p.id);
 async function shareP(){
   const p=cur;if(!p)return;const u=prodUrl(p);
@@ -2000,6 +2000,7 @@ async function startSession(u) {
   $('#auth').classList.remove('on');
   hist = ['home']; go('home', false);
   if (isAdmin) go('admin');
+  if (DEEP0){ const _d0 = P.find(x => String(x.id) === String(DEEP0) && !x.hidden); if (_d0){ DEEP = null; openP(_d0.id); } }
 }
 
 /* ---------- login page logic ---------- */
