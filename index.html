@@ -1822,7 +1822,7 @@ const pCacheSet = docs => { const c = cRaw(); c.docs = docs; c.ts = Date.now(); 
 const cfgCacheGet = () => { const c = cRaw(); return c.cfg && c.cts && Date.now() - c.cts < PTTL ? c.cfg : null; };
 const cfgCacheSet = cfg => { const c = cRaw(); c.cfg = cfg; c.cts = Date.now(); cWrite(c); };
 /* لو Firestore رجّع خطأ (حصة 429/شبكة): نعرض الملف المحلي فورًا ونوقف محاولة القراءة ٥ دقايق */
-const FSF = 'vw_fs_fail_v1', FSFTTL = 5 * 60 * 1000;
+const FSF = 'vw_fs_fail_v1', FSFTTL = 60 * 1000;
 const fsDown = () => { try { const t = +(localStorage.getItem(FSF) || 0); return t > 0 && Date.now() - t < FSFTTL; } catch (e) { return false; } };
 const fsMark = () => { try { localStorage.setItem(FSF, String(Date.now())); } catch (e) {} };
 const fsClear = () => { try { localStorage.removeItem(FSF); } catch (e) {} };
@@ -1946,7 +1946,7 @@ async function startSession(u) {
 
   unsubs.push(onSnapshot(ref, s => {
     const d = s.data();
-    if (!d) { setDoc(ref, { name: isAdmin ? 'الأدمن' : 'عميل', phone, blocked: false, ts: Date.now() }).catch(e => console.error(e)); return; }
+    if (!d) { if (isGuest) return; setDoc(ref, { name: isAdmin ? 'الأدمن' : 'عميل', phone, blocked: false, ts: Date.now() }).catch(e => console.error(e)); return; }
     if (d.blocked && !isAdmin) { alert('تم إيقاف حسابك. تواصل مع الإدارة.'); signOut(auth); return; }
     ME = { ...ME, name: d.name || ME.name, phone: d.phone || phone };
     if (d.lastShip && !lastShip) lastShip = d.lastShip;
@@ -1960,7 +1960,7 @@ async function startSession(u) {
     const cc = cfgCacheGet();
     if (cc) useCfg(cc);
     else if (fsDown()) loadBackup();
-    else getDoc(doc(db, 'settings', 'store')).then(s => { const d = s.data() || {}; cfgCacheSet(d); useCfg(d); }).catch(e => { console.error(e); fsMark(); loadBackup(); });
+    else getDoc(doc(db, 'settings', 'store')).then(s => { const d = s.data() || {}; cfgCacheSet(d); useCfg(d); }).catch(e => { console.error(e); loadBackup(); });
   }
   clearTimeout(bkTimer); bkTimer = setTimeout(() => { if (!prodLoaded) loadBackup(); }, 4000);
   const useProds = docs => {
@@ -1974,7 +1974,8 @@ async function startSession(u) {
     if (cached) useProds(cached);
     else {
       loadBackup(); /* فورًا من الملف المحلي: ٦٣ منتج وأسعارهم يظهروا من غير انتظار Firestore */
-      if (!fsDown()) getDocs(collection(db, 'products')).then(s => { const docs = s.docs.map(d => d.data()); pCacheSet(docs); fsClear(); useProds(docs); }).catch(e => { console.error(e); fsMark(); loadBackup(); });
+      const getProds = n => getDocs(collection(db, 'products')).then(s => { const docs = s.docs.map(d => d.data()); pCacheSet(docs); fsClear(); useProds(docs); }).catch(e => { console.error(e); loadBackup(); if (n < 3) setTimeout(() => getProds(n + 1), 2000 * (n + 1)); else fsMark(); });
+      if (!fsDown()) getProds(0);
     }
   }
   if (isAdmin) {
@@ -2526,7 +2527,7 @@ function loadCart() {
   upd();
 }
 let cartSent = '', cartFailAt = 0;
-window.syncCart = () => { if (!ME || !NETOK()) return; const sig = ME.uid + '|' + JSON.stringify(cart); if (sig === cartSent) return; if (Date.now() < cartFailAt) return; cartSent = sig; updateDoc(doc(db, 'users', ME.uid), clean({ cart, cartTs: Date.now() })).then(() => { cartFailAt = 0; try { localStorage.removeItem('vw_cart_dirty'); } catch (e) {} }).catch(() => { cartSent = ''; cartFailAt = Date.now() + 120000; try { localStorage.setItem('vw_cart_dirty', '1'); } catch (e) {} window.__netCheck && window.__netCheck(); }); };
+window.syncCart = () => { if (!ME || ME.isGuest || !NETOK()) return; const sig = ME.uid + '|' + JSON.stringify(cart); if (sig === cartSent) return; if (Date.now() < cartFailAt) return; cartSent = sig; updateDoc(doc(db, 'users', ME.uid), clean({ cart, cartTs: Date.now() })).then(() => { cartFailAt = 0; try { localStorage.removeItem('vw_cart_dirty'); } catch (e) {} }).catch(() => { cartSent = ''; cartFailAt = Date.now() + 120000; try { localStorage.setItem('vw_cart_dirty', '1'); } catch (e) {} window.__netCheck && window.__netCheck(); }); };
 const pick = (max, q, cb) => {
   const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
   f.onchange = () => { if (!f.files[0]) return; const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', q)); }; im.src = r.result; }; r.readAsDataURL(f.files[0]); };
