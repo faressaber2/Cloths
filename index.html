@@ -1793,6 +1793,7 @@ function accountAuth() {
     showLogin();
   } else { FB.logout(); }
 }
+window.accountAuth = accountAuth;
 function paintMe() {
   if (!ME) return;
   $('#pfN').textContent = ME.name || 'أهلاً بيك';
